@@ -1,0 +1,17 @@
+node_modules
+dist
+npm-debug.log
+.env
+.env.local
+.git
+.gitignore
+README.md
+Challenge.md
+Challenge-TODO.md
+Challenge-decisions.md
+.DS_Store
+*.log
+.vscode
+.idea
+coverage
+.nyc_output

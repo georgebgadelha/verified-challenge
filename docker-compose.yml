@@ -1,0 +1,56 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: verified-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-verified_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-verified_password}
+      POSTGRES_DB: ${POSTGRES_DB:-verified_db}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-verified_user} -d ${POSTGRES_DB:-verified_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - verified-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["postgres", "-c", "log_statement=none", "-c", "log_duration=off", "-c", "log_connections=off", "-c", "log_disconnections=off"]
+
+  # API Service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: verified-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-verified_user}:${POSTGRES_PASSWORD:-verified_password}@postgres:5432/${POSTGRES_DB:-verified_db}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-key}
+      REGISTRATION_KEY: ${REGISTRATION_KEY:-dev-registration-key}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - verified-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  verified-network:
+    driver: bridge
